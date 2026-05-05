@@ -1,26 +1,19 @@
-import { useEffect, useState } from 'react';
-import { Alert, CircularProgress, Paper, Typography, Box } from '@mui/material';
+import { Alert, Box, CircularProgress, Paper, Typography } from '@mui/material';
+import { useQuery } from '@tanstack/react-query';
 import { getBooksBySubject } from '../api/openLibraryApi';
 import { BookSummary } from '../types/bookTypes';
 import BookCard from '../components/BookCard';
 
 const SciFiPage = () => {
-  const [books, setBooks] = useState<BookSummary[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { data, isLoading, isError, error } = useQuery(
+    ['scifi'],
+    () => getBooksBySubject('science_fiction')
+  );
 
-  useEffect(() => {
-    let mounted = true;
-    setLoading(true);
-    getBooksBySubject('science_fiction')
-      .then((r) => { if (mounted) setBooks(r.docs || []); })
-      .catch((e) => { if (mounted) setError(String(e)); })
-      .finally(() => { if (mounted) setLoading(false); });
-    return () => { mounted = false; };
-  }, []);
+  const books: BookSummary[] = data?.docs || [];
 
-  if (loading) return <CircularProgress />;
-  if (error) return <Alert severity="error">{error}</Alert>;
+  if (isLoading) return <CircularProgress />;
+  if (isError) return <Alert severity="error">{String(error)}</Alert>;
 
   return (
     <Paper sx={{ p: 3 }}>

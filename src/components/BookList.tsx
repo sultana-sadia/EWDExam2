@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { Alert, Box, CircularProgress, Paper } from '@mui/material';
+import { useQuery } from '@tanstack/react-query';
 import { searchBooks } from '../api/openLibraryApi';
 import { BookSummary } from '../types/bookTypes';
 import BookCard from './BookCard';
@@ -12,26 +12,19 @@ type Props = {
 };
 
 const BookList = ({ query = 'javascript', page = 1, limit = 20, filter = '' }: Props) => {
-  const [books, setBooks] = useState<BookSummary[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { data, isLoading, isError, error } = useQuery(
+    ['books', query, page, limit],
+    () => searchBooks(query, page, limit)
+  );
 
-  useEffect(() => {
-    let mounted = true;
-    setLoading(true);
-    searchBooks(query, page, limit)
-      .then((r) => { if (mounted) setBooks(r.docs || []); })
-      .catch((e) => { if (mounted) setError(String(e)); })
-      .finally(() => { if (mounted) setLoading(false); });
-    return () => { mounted = false; };
-  }, [query, page, limit]);
+  const books: BookSummary[] = data?.docs || [];
 
   const filteredBooks = books.filter((b) =>
     b.title.toLowerCase().includes(filter.toLowerCase())
   );
 
-  if (loading) return <CircularProgress />;
-  if (error) return <Alert severity="error">{error}</Alert>;
+  if (isLoading) return <CircularProgress />;
+  if (isError) return <Alert severity="error">{String(error)}</Alert>;
 
   return (
     <Paper sx={{ p: 2 }}>
